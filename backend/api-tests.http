@@ -1,0 +1,63 @@
+### Manual API walkthrough (VS Code REST Client / IntelliJ HTTP client)
+@base = http://localhost:8080/api/v1
+
+### 1. Student login -> copy token into @student
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "student@uni.edu", "password": "Password123!" }
+
+###
+@student = paste-token
+POST {{base}}/student/cases
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{ "category": "FINANCIAL", "summary": "My semester registration is blocked by a fee I already paid.", "preferredContact": "IN_APP" }
+
+### 2. Coordinator
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "coordinator@uni.edu", "password": "Password123!" }
+
+###
+@coord = paste-token
+@caseId = paste-case-id
+POST {{base}}/coordinator/cases/{{caseId}}/tasks
+Authorization: Bearer {{coord}}
+Content-Type: application/json
+
+{ "tasks": [
+  { "departmentCode": "FEES", "taskType": "FEE_STATUS_REVIEW", "purpose": "Review the student's fee status",
+    "requestedFields": ["caseCode", "feeTerm", "issueSummary"], "fieldValues": { "feeTerm": "2026-27 Sem 1" }, "dueInDays": 3 },
+  { "departmentCode": "ACADEMIC", "taskType": "REGISTRATION_REVIEW", "purpose": "Check semester registration status",
+    "requestedFields": ["caseCode", "semester"], "fieldValues": { "semester": "Semester 3" } }
+] }
+
+### 3. Student: pending consent, then approve one task
+GET {{base}}/student/tasks/pending-consent
+Authorization: Bearer {{student}}
+
+###
+@taskId = paste-fees-task-id
+POST {{base}}/student/tasks/{{taskId}}/consent
+Authorization: Bearer {{student}}
+Content-Type: application/json
+
+{ "decision": "APPROVE", "snapshotVersion": 1 }
+
+### 4. Fees staff (try the ACADEMIC task id too -> 404)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "fees@uni.edu", "password": "Password123!" }
+
+###
+@fees = paste-token
+GET {{base}}/office/tasks
+Authorization: Bearer {{fees}}
+
+### 5. Withdraw
+POST {{base}}/student/tasks/{{taskId}}/withdraw
+Authorization: Bearer {{student}}

@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:8080}
+spring:
+  application.name: careconnect
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/careconnect}
+    username: ${DATABASE_USERNAME:careconnect}
+    password: ${DATABASE_PASSWORD:careconnect}
+  jpa:
+    hibernate.ddl-auto: none   # Flyway owns the schema
+    open-in-view: false
+    properties.hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    # TODO(remaining): use a separate careconnect_migrator credential via spring.flyway.user/password
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-change-me-please-32-bytes-minimum!!}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
+  frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  seed-demo-data: ${SEED_DEMO_DATA:true}

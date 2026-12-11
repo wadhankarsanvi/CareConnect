@@ -1,0 +1,12 @@
+# Local fallback database (use Supabase for the shared dev/demo DB)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: careconnect
+      POSTGRES_USER: careconnect
+      POSTGRES_PASSWORD: careconnect
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+volumes:
+  pgdata:
