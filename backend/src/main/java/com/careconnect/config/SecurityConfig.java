@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/supervisor/**").hasRole("SUPERVISOR")
                 .requestMatchers("/api/v1/identity/**").hasAnyRole("IDENTITY_OFFICER", "COORDINATOR")
                 .requestMatchers("/api/v1/audit/**").hasAnyRole("SUPERVISOR", "ADMIN")
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/notifications/**").authenticated()
                 .anyRequest().authenticated())
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

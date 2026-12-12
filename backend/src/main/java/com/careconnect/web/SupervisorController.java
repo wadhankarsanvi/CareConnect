@@ -1,31 +1,37 @@
 package com.careconnect.web;
 
 import com.careconnect.dto.Dtos.*;
-import com.careconnect.repo.AuditLogRepository;
+import com.careconnect.security.AuthUser;
 import com.careconnect.service.SupervisorService;
-import org.springframework.data.domain.PageRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1")
 public class SupervisorController {
     private final SupervisorService supervisor;
-    private final AuditLogRepository auditLogs;
 
-    public SupervisorController(SupervisorService supervisor, AuditLogRepository auditLogs) {
-        this.supervisor = supervisor; this.auditLogs = auditLogs;
+    public SupervisorController(SupervisorService supervisor) {
+        this.supervisor = supervisor;
     }
 
     @GetMapping("/supervisor/overview")
-    public SupervisorOverviewDto overview() { return supervisor.overview(); }
+    public SupervisorOverviewDto overview(@AuthenticationPrincipal AuthUser me) {
+        return supervisor.overview(me);
+    }
 
-    /** Basic recent-events feed. Filtering/search + UI are part of the remaining work. */
-    @GetMapping("/audit/events")
-    public List<AuditEventDto> audit(@RequestParam(defaultValue = "50") int limit) {
-        return auditLogs.findAllByOrderByCreatedAtDesc(PageRequest.of(0, Math.min(Math.max(limit, 1), 200))).stream()
-                .map(a -> new AuditEventDto(a.getId(), a.getActorId(), a.getAction(), a.getTargetType(),
-                        a.getTargetId(), a.getMetadata(), a.getCreatedAt()))
-                .toList();
+    @PostMapping("/supervisor/tasks/{id}/escalate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void escalate(@AuthenticationPrincipal AuthUser me, @PathVariable UUID id,
+                         @Valid @RequestBody(required = false) EscalateTaskRequest req) {
+        supervisor.escalate(me, id, req == null ? new EscalateTaskRequest(null) : req);
+    }
+
+    @PostMapping("/supervisor/ai/report")
+    public AiSupervisorReportResponse aiReport(@AuthenticationPrincipal AuthUser me) {
+        return supervisor.aiReport(me);
     }
 }

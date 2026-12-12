@@ -3,6 +3,8 @@ package com.careconnect.service;
 import com.careconnect.common.ApiException;
 import com.careconnect.domain.*;
 import com.careconnect.dto.Dtos.*;
+import com.careconnect.repo.AuditLogRepository;
+import com.careconnect.repo.StudentMappingRepository;
 import com.careconnect.repo.SupportCaseRepository;
 import com.careconnect.repo.TaskRepository;
 import com.careconnect.security.AuthUser;
@@ -21,12 +23,21 @@ public class CaseService {
     private static final EnumSet<TaskStatus> CLOSED =
             EnumSet.of(TaskStatus.DONE, TaskStatus.DECLINED, TaskStatus.REVOKED);
 
+    private static final java.util.Set<String> TIMELINE_ACTIONS = java.util.Set.of(
+            "CASE_CREATED", "TASK_CREATED", "TASK_FIELDS_CHANGED",
+            "CONSENT_APPROVE", "CONSENT_DECLINE", "CONSENT_WITHDRAWN",
+            "TASK_STATUS_CHANGED", "TASK_ESCALATED");
+
     private final SupportCaseRepository cases;
     private final TaskRepository tasks;
+    private final StudentMappingRepository mappings;
+    private final AuditLogRepository auditLogs;
     private final AuditService audit;
 
-    public CaseService(SupportCaseRepository cases, TaskRepository tasks, AuditService audit) {
-        this.cases = cases; this.tasks = tasks; this.audit = audit;
+    public CaseService(SupportCaseRepository cases, TaskRepository tasks,
+                       StudentMappingRepository mappings, AuditLogRepository auditLogs, AuditService audit) {
+        this.cases = cases; this.tasks = tasks; this.mappings = mappings;
+        this.auditLogs = auditLogs; this.audit = audit;
     }
 
     @Transactional
@@ -39,6 +50,11 @@ public class CaseService {
         c.setPreferredContact(req.preferredContact() == null ? "IN_APP" : req.preferredContact());
         c.setStatus(CaseStatus.OPEN);
         cases.saveAndFlush(c);
+        StudentMapping mapping = new StudentMapping();
+        mapping.setCaseId(c.getId());
+        mapping.setStudentRef(c.getCaseCode());
+        mapping.setIdentityKey(me.email());
+        mappings.save(mapping);
         audit.log(me.id(), "CASE_CREATED", "CASE", c.getId(), Map.of("category", c.getCategory()));
         return new CaseCreatedResponse(c.getId(), c.getCaseCode(), c.getStatus().name(), c.getCreatedAt());
     }
@@ -53,6 +69,24 @@ public class CaseService {
         SupportCase c = cases.findByIdAndStudentId(caseId, me.id())
                 .orElseThrow(() -> ApiException.notFound("Case not found"));
         return detail(c);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimelineEventDto> timeline(AuthUser me, UUID caseId) {
+        cases.findByIdAndStudentId(caseId, me.id())
+                .orElseThrow(() -> ApiException.notFound("Case not found"));
+        List<Task> caseTasks = tasks.findBySupportCaseIdOrderByCreatedAtAsc(caseId);
+        java.util.Map<UUID, String> deptByTask = new java.util.HashMap<>();
+        List<UUID> targets = new java.util.ArrayList<>();
+        targets.add(caseId);
+        for (Task t : caseTasks) {
+            targets.add(t.getId());
+            deptByTask.put(t.getId(), t.getDepartment().getName());
+        }
+        return auditLogs.findByTargetIdInOrderByCreatedAtAsc(targets).stream()
+                .filter(a -> TIMELINE_ACTIONS.contains(a.getAction()))
+                .map(a -> new TimelineEventDto(a.getId(), a.getAction(), deptByTask.get(a.getTargetId()), a.getCreatedAt()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

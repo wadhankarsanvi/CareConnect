@@ -18,13 +18,16 @@ public class ConsentService {
     private final TaskRepository tasks;
     private final TaskFieldSnapshotRepository snapshots;
     private final ConsentRecordRepository consents;
+    private final UserRepository users;
     private final CaseService caseService;
     private final AuditService audit;
+    private final NotificationService notifications;
 
     public ConsentService(TaskRepository tasks, TaskFieldSnapshotRepository snapshots,
-                          ConsentRecordRepository consents, CaseService caseService, AuditService audit) {
-        this.tasks = tasks; this.snapshots = snapshots; this.consents = consents;
-        this.caseService = caseService; this.audit = audit;
+                          ConsentRecordRepository consents, UserRepository users,
+                          CaseService caseService, AuditService audit, NotificationService notifications) {
+        this.tasks = tasks; this.snapshots = snapshots; this.consents = consents; this.users = users;
+        this.caseService = caseService; this.audit = audit; this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -50,6 +53,7 @@ public class ConsentService {
         if (decision == ConsentDecision.APPROVE) {
             t.setApprovedSnapshotVersion(req.snapshotVersion());
             t.setStatus(TaskStatus.OPEN);   // activated atomically with the consent record
+            notifyDepartmentStaff(t, "TASK_ASSIGNED", "A new department task has been assigned to your queue");
         } else {
             t.setApprovedSnapshotVersion(null);
             t.setStatus(TaskStatus.DECLINED);
@@ -70,8 +74,14 @@ public class ConsentService {
         t.setApprovedSnapshotVersion(null);              // blocks every future read of the fields
         if (t.getStatus() != TaskStatus.DONE) t.setStatus(TaskStatus.REVOKED);  // DONE stays DONE for history
         audit.log(me.id(), "CONSENT_WITHDRAWN", "TASK", t.getId(), Map.of());
+        notifyDepartmentStaff(t, "TASK_REVOKED", "Consent was withdrawn for a department task");
         caseService.recomputeStatus(t.getSupportCase());
         return Mapper.taskSummary(t);
+    }
+
+    private void notifyDepartmentStaff(Task t, String type, String message) {
+        users.findByRoleAndDepartmentIdAndActiveTrue(Role.STAFF, t.getDepartment().getId())
+                .forEach(staff -> notifications.notify(staff.getId(), type, t.getId(), message));
     }
 
     private Task ownedTask(AuthUser me, UUID taskId) {

@@ -28,13 +28,14 @@ public class TaskService {
     private final TaskFieldSnapshotRepository snapshots;
     private final CaseService caseService;
     private final AuditService audit;
+    private final NotificationService notifications;
     private final ObjectMapper json;
 
     public TaskService(SupportCaseRepository cases, TaskRepository tasks, DepartmentRepository departments,
                        TaskFieldSnapshotRepository snapshots, CaseService caseService, AuditService audit,
-                       ObjectMapper json) {
+                       NotificationService notifications, ObjectMapper json) {
         this.cases = cases; this.tasks = tasks; this.departments = departments; this.snapshots = snapshots;
-        this.caseService = caseService; this.audit = audit; this.json = json;
+        this.caseService = caseService; this.audit = audit; this.notifications = notifications; this.json = json;
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +53,7 @@ public class TaskService {
         for (CreateTaskRequest r : req.tasks()) {
             Department dept = departments.findByCodeAndActiveTrue(r.departmentCode())
                     .orElseThrow(() -> ApiException.badRequest("Unknown department: " + r.departmentCode()));
-            Map<String, Object> values = buildFieldValues(c, r);
+            Map<String, Object> values = buildFieldValues(c, r.requestedFields(), r.fieldValues());
 
             Task t = new Task();
             t.setSupportCase(c);
@@ -68,17 +69,51 @@ public class TaskService {
             saveSnapshot(t.getId(), 1, values);
             audit.log(me.id(), "TASK_CREATED", "TASK", t.getId(),
                     Map.of("department", dept.getCode(), "fields", new ArrayList<>(values.keySet())));
-            // TODO(remaining): NotificationService.notify(c.getStudentId(), "CONSENT_REQUIRED", t.getId())
+            notifications.notify(c.getStudentId(), "CONSENT_REQUIRED", t.getId(),
+                    "A department needs your approval to share information for case " + c.getCaseCode());
             created.add(Mapper.taskSummary(t));
         }
         caseService.recomputeStatus(c);
         return created;
     }
 
-    Map<String, Object> buildFieldValues(SupportCase c, CreateTaskRequest r) {
-        Map<String, String> extra = r.fieldValues() == null ? Map.of() : r.fieldValues();
+    @Transactional
+    public TaskSummaryDto updateTaskFields(AuthUser me, UUID taskId, UpdateTaskFieldsRequest req) {
+        Task t = tasks.findById(taskId).orElseThrow(() -> ApiException.notFound("Task not found"));
+        if (EnumSet.of(TaskStatus.DONE, TaskStatus.DECLINED, TaskStatus.REVOKED).contains(t.getStatus())) {
+            throw ApiException.badRequest("Cannot edit a " + t.getStatus().name().toLowerCase() + " task");
+        }
+        SupportCase c = t.getSupportCase();
+        Map<String, Object> values = buildFieldValues(c, req.requestedFields(), req.fieldValues());
+        String newHash = sha256(values);
+        String newPurpose = notBlank(req.purpose()) ? req.purpose().trim() : t.getPurpose();
+
+        TaskFieldSnapshot current = snapshots.findByTaskIdAndVersion(t.getId(), t.getCurrentSnapshotVersion()).orElse(null);
+        if (current != null && newHash.equals(current.getContentHash()) && newPurpose.equals(t.getPurpose())) {
+            return Mapper.taskSummary(t);
+        }
+
+        int fromVersion = t.getCurrentSnapshotVersion();
+        int newVersion = fromVersion + 1;
+        saveSnapshot(t.getId(), newVersion, values);
+        t.setPurpose(newPurpose);
+        t.setCurrentSnapshotVersion(newVersion);
+        t.setApprovedSnapshotVersion(null);
+        t.setStatus(TaskStatus.AWAITING_CONSENT);
+        tasks.saveAndFlush(t);
+
+        audit.log(me.id(), "TASK_FIELDS_CHANGED", "TASK", t.getId(),
+                Map.of("fromVersion", fromVersion, "toVersion", newVersion));
+        notifications.notify(c.getStudentId(), "CONSENT_REQUIRED", t.getId(),
+                "A department needs your approval to share information for case " + c.getCaseCode());
+        caseService.recomputeStatus(c);
+        return Mapper.taskSummary(t);
+    }
+
+    Map<String, Object> buildFieldValues(SupportCase c, List<String> requestedFields, Map<String, String> fieldValues) {
+        Map<String, String> extra = fieldValues == null ? Map.of() : fieldValues;
         Map<String, Object> values = new LinkedHashMap<>();
-        for (String f : new LinkedHashSet<>(r.requestedFields())) {
+        for (String f : new LinkedHashSet<>(requestedFields)) {
             if (!ALLOWED_FIELDS.contains(f)) throw ApiException.badRequest("Field not shareable: " + f);
             Object v = switch (f) {
                 case "caseCode" -> c.getCaseCode();

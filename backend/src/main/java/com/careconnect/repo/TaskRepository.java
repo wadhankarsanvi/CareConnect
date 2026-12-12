@@ -20,4 +20,9 @@ public interface TaskRepository extends JpaRepository<Task, UUID> {
             UUID departmentId, Collection<TaskStatus> statuses);
 
     List<Task> findByDueAtBeforeAndStatusIn(Instant before, Collection<TaskStatus> statuses);
+
+    List<Task> findByDepartmentIdIn(Collection<UUID> departmentIds);
+
+    List<Task> findByDepartmentIdInAndDueAtBeforeAndStatusIn(
+            Collection<UUID> departmentIds, Instant before, Collection<TaskStatus> statuses);
 }

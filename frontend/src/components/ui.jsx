@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Inbox, Loader2, X } from 'lucide-react'
 
 const STATUS_STYLE = {
   OPEN: 'bg-sky-100 text-sky-800',
@@ -8,6 +8,9 @@ const STATUS_STYLE = {
   AWAITING_CONSENT: 'bg-violet-100 text-violet-800',
   DECLINED: 'bg-slate-200 text-slate-700',
   REVOKED: 'bg-red-100 text-red-800',
+  PENDING: 'bg-amber-100 text-amber-800',
+  APPROVED: 'bg-green-100 text-green-800',
+  REJECTED: 'bg-red-100 text-red-800',
 }
 
 export const StatusBadge = ({ status }) => (
@@ -38,8 +41,55 @@ export const ErrorBox = ({ message }) =>
   ) : null
 
 export const Empty = ({ children }) => (
-  <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{children}</div>
+  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">
+    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+      <Inbox size={22} />
+    </div>
+    <div>{children}</div>
+  </div>
 )
+
+export const SkeletonList = ({ rows = 3 }) => (
+  <div className="space-y-3" aria-busy="true">
+    {Array.from({ length: rows }).map((_, i) => (
+      <div key={i} className="card animate-pulse space-y-2">
+        <div className="h-4 w-1/3 rounded bg-slate-200" />
+        <div className="h-3 w-2/3 rounded bg-slate-100" />
+      </div>
+    ))}
+  </div>
+)
+
+export const Toast = ({ message, onClose }) =>
+  message ? (
+    <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-900 shadow-lg">
+      <CheckCircle2 size={18} className="shrink-0 text-green-600" />
+      <span>{message}</span>
+      {onClose && (
+        <button type="button" onClick={onClose} className="ml-2 text-green-700 hover:text-green-900" aria-label="Dismiss">
+          <X size={16} />
+        </button>
+      )}
+    </div>
+  ) : null
+
+export const ConfirmModal = ({ open, title, message, confirmLabel = 'Confirm', danger = false, busy = false, onConfirm, onCancel }) => {
+  if (!open) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
+        <h3 className="text-lg font-semibold text-navy">{title}</h3>
+        <p className="mt-2 text-sm text-slate-600">{message}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="btn-ghost" disabled={busy} onClick={onCancel}>Cancel</button>
+          <button type="button" className={danger ? 'btn-danger' : 'btn-primary'} disabled={busy} onClick={onConfirm}>
+            {busy ? 'Working…' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export const fmtDate = (iso) => (iso ? new Date(iso).toLocaleString() : '—')
 

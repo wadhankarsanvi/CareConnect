@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: careconnect-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_MIGRATOR_USERNAME
+        sync: false
+      - key: DATABASE_MIGRATOR_PASSWORD
+        sync: false
+      - key: DATABASE_USERNAME
+        value: careconnect_app
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: SEED_DEMO_DATA
+        value: "false"
+      - key: AI_API_KEY
+        sync: false

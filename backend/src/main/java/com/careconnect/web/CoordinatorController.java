@@ -2,6 +2,7 @@ package com.careconnect.web;
 
 import com.careconnect.dto.Dtos.*;
 import com.careconnect.security.AuthUser;
+import com.careconnect.service.AiSuggestionService;
 import com.careconnect.service.CaseService;
 import com.careconnect.service.TaskService;
 import jakarta.validation.Valid;
@@ -18,8 +19,11 @@ import java.util.UUID;
 public class CoordinatorController {
     private final CaseService cases;
     private final TaskService tasks;
+    private final AiSuggestionService ai;
 
-    public CoordinatorController(CaseService cases, TaskService tasks) { this.cases = cases; this.tasks = tasks; }
+    public CoordinatorController(CaseService cases, TaskService tasks, AiSuggestionService ai) {
+        this.cases = cases; this.tasks = tasks; this.ai = ai;
+    }
 
     @GetMapping("/cases")
     public List<CaseSummaryDto> queue() { return cases.coordinatorQueue(); }
@@ -39,5 +43,21 @@ public class CoordinatorController {
         return tasks.createTasks(me, caseId, req);
     }
 
-    // TODO(remaining): POST /ai/task-suggestions  (see PROMPTS.md, prompt 4)
+    @PatchMapping("/tasks/{taskId}")
+    public TaskSummaryDto updateTaskFields(@AuthenticationPrincipal AuthUser me, @PathVariable UUID taskId,
+                                           @Valid @RequestBody UpdateTaskFieldsRequest req) {
+        return tasks.updateTaskFields(me, taskId, req);
+    }
+
+    @PostMapping("/ai/task-suggestions")
+    public AiTaskSuggestionsResponse suggestTasks(@AuthenticationPrincipal AuthUser me,
+                                                  @Valid @RequestBody AiTaskSuggestionRequest req) {
+        return ai.suggest(me, req);
+    }
+
+    @PostMapping("/ai/case-summary")
+    public AiCaseSummaryResponse summarizeCase(@AuthenticationPrincipal AuthUser me,
+                                               @Valid @RequestBody AiCaseSummaryRequest req) {
+        return ai.summarizeCase(me, req);
+    }
 }

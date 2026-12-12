@@ -4,7 +4,7 @@ export const HOME_BY_ROLE = {
   STAFF: '/office/tasks',
   SUPERVISOR: '/supervisor/dashboard',
   IDENTITY_OFFICER: '/identity/requests',
-  ADMIN: '/audit',
+  ADMIN: '/admin',
 }
 
 export const CATEGORIES = [

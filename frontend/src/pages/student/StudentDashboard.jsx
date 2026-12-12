@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, ShieldCheck } from 'lucide-react'
+import { Lock, Plus, ShieldCheck } from 'lucide-react'
 import api, { errorMessage } from '../../api/client'
 import { CATEGORIES, FIELD_LABEL } from '../../constants'
-import { Empty, ErrorBox, FieldTable, PageHeader, Spinner, StatusBadge, fmtDate } from '../../components/ui'
+import { Empty, ErrorBox, FieldTable, PageHeader, SkeletonList, StatusBadge, Toast, fmtDate } from '../../components/ui'
 
 const CAT = Object.fromEntries(CATEGORIES)
 
@@ -11,6 +11,7 @@ export default function StudentDashboard() {
   const [cases, setCases] = useState(null)
   const [pending, setPending] = useState([])
   const [error, setError] = useState('')
+  const [toast, setToast] = useState('')
   const [busyId, setBusyId] = useState(null)
 
   const load = () =>
@@ -24,17 +25,37 @@ export default function StudentDashboard() {
     setBusyId(task.taskId); setError('')
     try {
       await api.post(`/student/tasks/${task.taskId}/consent`, { decision, snapshotVersion: task.snapshotVersion })
+      setToast(decision === 'APPROVE' ? 'Sharing approved for this department.' : 'Sharing declined.')
+      setTimeout(() => setToast(''), 3500)
       await load()
-    } catch (e) { setError(errorMessage(e)) } finally { setBusyId(null) }
+    } catch (e) {
+      if (e?.response?.status === 409) {
+        setError('The sharing details changed, reloading…')
+        await load()
+      } else {
+        setError(errorMessage(e))
+      }
+    } finally { setBusyId(null) }
   }
 
-  if (!cases) return <><ErrorBox message={error} /><Spinner /></>
+  if (!cases) return <><ErrorBox message={error} /><SkeletonList rows={3} /></>
 
   return (
     <>
       <PageHeader eyebrow="Student" title="My support"
         action={<Link to="/student/cases/new" className="btn-green"><Plus size={16} /> New request</Link>} />
+      <Toast message={toast} onClose={() => setToast('')} />
       <ErrorBox message={error} />
+
+      <div className="mb-6 rounded-xl border border-sky-200 bg-sky-50/70 p-4 text-sm text-slate-700">
+        <p className="mb-1 flex items-center gap-2 font-semibold text-navy">
+          <Lock size={15} className="text-sky-700" /> How your data is shared
+        </p>
+        <p className="text-xs leading-relaxed text-slate-600">
+          You submit one request. A care coordinator proposes only the minimum fields each department needs, and
+          nothing is shared until you explicitly approve that department&apos;s card below. You can withdraw consent at any time.
+        </p>
+      </div>
 
       {pending.length > 0 && (
         <section className="mb-8">

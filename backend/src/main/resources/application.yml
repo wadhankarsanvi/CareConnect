@@ -4,18 +4,25 @@ spring:
   application.name: careconnect
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/careconnect}
-    username: ${DATABASE_USERNAME:careconnect}
-    password: ${DATABASE_PASSWORD:careconnect}
+    username: ${DATABASE_USERNAME:careconnect_app}
+    password: ${DATABASE_PASSWORD:careconnect_app}
   jpa:
     hibernate.ddl-auto: none   # Flyway owns the schema
     open-in-view: false
     properties.hibernate.jdbc.time_zone: UTC
   flyway:
     enabled: true
-    # TODO(remaining): use a separate careconnect_migrator credential via spring.flyway.user/password
+    user: ${DATABASE_MIGRATOR_USERNAME:careconnect}
+    password: ${DATABASE_MIGRATOR_PASSWORD:careconnect}
+    placeholders:
+      app_db_password: ${DATABASE_PASSWORD:careconnect_app}
 app:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-please-32-bytes-minimum!!}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
   seed-demo-data: ${SEED_DEMO_DATA:true}
+  ai:
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:openai/gpt-oss-120b}
+    base-url: ${AI_BASE_URL:https://api.groq.com/openai/v1}

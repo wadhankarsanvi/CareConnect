@@ -40,6 +40,9 @@ public final class Dtos {
             Map<String, String> fieldValues,
             @Min(1) @Max(60) Integer dueInDays) {}
     public record CreateTasksRequest(@NotEmpty List<@Valid CreateTaskRequest> tasks) {}
+    public record UpdateTaskFieldsRequest(@Size(max = 500) String purpose,
+                                        @NotEmpty List<String> requestedFields,
+                                        Map<String, String> fieldValues) {}
 
     // ---- consent ----
     public record ConsentPreviewDto(UUID taskId, String caseCode, String departmentName, String taskType,
@@ -63,6 +66,43 @@ public final class Dtos {
                                         List<OverdueTaskDto> overdue, long totalCases) {}
 
     // ---- audit ----
-    public record AuditEventDto(UUID id, UUID actorId, String action, String targetType, UUID targetId,
+    public record AuditEventDto(UUID id, UUID actorId, String actorEmail, String actorRole,
+                                String action, String targetType, UUID targetId,
                                 Map<String, Object> metadata, Instant createdAt) {}
+    public record AuditPageDto(List<AuditEventDto> items, int page, int size, long total) {}
+
+    // ---- notifications ----
+    public record NotificationDto(UUID id, String type, UUID referenceId, String message,
+                                  Instant readAt, Instant createdAt) {}
+    public record UnreadCountDto(long count) {}
+
+    // ---- identity ----
+    public record CreateIdentityRequest(@NotNull UUID caseId, @NotBlank @Size(min = 20, max = 2000) String reason) {}
+    public record IdentityDecisionRequest(@NotBlank @Pattern(regexp = "APPROVE|REJECT") String decision) {}
+    public record IdentityRequestDto(UUID id, UUID caseId, String caseCode, UUID requesterId, String requesterName,
+                                     String reason, String status, UUID approverId, Instant decidedAt, Instant createdAt) {}
+    public record IdentityRevealDto(UUID requestId, UUID caseId, String caseCode, String identityKey, Instant expiresAt) {}
+
+    // ---- ai ----
+    public record AiTaskSuggestionRequest(@NotNull UUID caseId) {}
+    public record AiTaskSuggestionDto(String departmentCode, String taskType, String purpose, List<String> requestedFields) {}
+    public record AiTaskSuggestionsResponse(List<AiTaskSuggestionDto> suggestions) {}
+    public record AiCaseSummaryRequest(@NotNull UUID caseId) {}
+    public record AiCaseSummaryResponse(String summary) {}
+    public record AiSupervisorReportResponse(String report) {}
+
+    // ---- supervisor escalate ----
+    public record EscalateTaskRequest(@Size(max = 1000) String note) {}
+
+    // ---- admin ----
+    public record AdminUserDto(UUID id, String email, String fullName, String role,
+                               UUID departmentId, String departmentName, boolean active, Instant createdAt) {}
+    public record UpdateUserActiveRequest(@NotNull Boolean active) {}
+    public record CreateStaffUserRequest(@NotBlank @Email String email,
+                                         @NotBlank @Size(min = 2, max = 120) String fullName,
+                                         @NotBlank String departmentCode,
+                                         @Size(min = 8, max = 100) String password) {}
+
+    // ---- timeline ----
+    public record TimelineEventDto(UUID id, String action, String departmentName, Instant createdAt) {}
 }

@@ -6,5 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface NotificationRepository extends JpaRepository<Notification, UUID> {
-    List<Notification> findByRecipientIdOrderByCreatedAtDesc(UUID recipientId);
+    List<Notification> findTop50ByRecipientIdOrderByCreatedAtDesc(UUID recipientId);
+    long countByRecipientIdAndReadAtIsNull(UUID recipientId);
+    List<Notification> findByRecipientIdAndReadAtIsNull(UUID recipientId);
 }

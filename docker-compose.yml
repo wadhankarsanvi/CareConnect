@@ -6,7 +6,7 @@ services:
       POSTGRES_DB: careconnect
       POSTGRES_USER: careconnect
       POSTGRES_PASSWORD: careconnect
-    ports: ["5432:5432"]
+    ports: ["5433:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
 volumes:
   pgdata:

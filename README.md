@@ -56,8 +56,9 @@ npm run dev
 ```
 
 Using Supabase instead of Docker: set `DATABASE_URL=jdbc:postgresql://<host>:5432/postgres?sslmode=require`,
-`DATABASE_USERNAME`, `DATABASE_PASSWORD` (see `backend/.env.example`). Use the session pooler or direct connection,
-not the transaction pooler.
+`DATABASE_MIGRATOR_USERNAME`, `DATABASE_MIGRATOR_PASSWORD` (for Flyway migrations), and
+`DATABASE_USERNAME=careconnect_app`, `DATABASE_PASSWORD` (for the restricted runtime role; see `backend/.env.example`).
+Use the session pooler or direct connection, not the transaction pooler.
 
 ### Demo accounts (password `Password123!`, synthetic data only)
 
@@ -111,4 +112,5 @@ frontend/  React + Vite + Tailwind
 - Office reads require: own department, task status visible, `approved_snapshot_version` set, **and** the latest
   consent record being an `APPROVE` for that exact version.
 - Withdrawal nulls the approved version (fields become unreadable) and revokes unfinished tasks; DONE stays DONE.
-- `consent_records` is append-only in code (`updatable = false`). DB-level enforcement is part of the remaining work.
+- `consent_records` and `audit_logs` are append-only at both the DB privilege level and via `BEFORE UPDATE OR DELETE` triggers.
+- Flyway runs as the migrator role (`DATABASE_MIGRATOR_USERNAME`); the runtime app connects as `careconnect_app` (`NOBYPASSRLS`) with `RequestContextDbInterceptor` binding `app.user_id`, `app.department_id`, and `app.role` per transaction for PostgreSQL RLS policies.

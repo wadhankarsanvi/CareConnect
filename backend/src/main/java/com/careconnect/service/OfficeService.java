@@ -24,11 +24,12 @@ public class OfficeService {
     private final ConsentRecordRepository consents;
     private final CaseService caseService;
     private final AuditService audit;
+    private final NotificationService notifications;
 
     public OfficeService(TaskRepository tasks, TaskFieldSnapshotRepository snapshots, ConsentRecordRepository consents,
-                         CaseService caseService, AuditService audit) {
+                         CaseService caseService, AuditService audit, NotificationService notifications) {
         this.tasks = tasks; this.snapshots = snapshots; this.consents = consents;
-        this.caseService = caseService; this.audit = audit;
+        this.caseService = caseService; this.audit = audit; this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +65,10 @@ public class OfficeService {
         if (req.note() != null && !req.note().isBlank()) t.setAdminNote(req.note().trim());
         tasks.saveAndFlush(t);   // @Version guards against a concurrent withdrawal
         audit.log(me.id(), "TASK_STATUS_CHANGED", "TASK", t.getId(), Map.of("from", from.name(), "to", target.name()));
+        if (from != TaskStatus.DONE && target == TaskStatus.DONE) {
+            notifications.notify(t.getSupportCase().getStudentId(), "TASK_COMPLETED", t.getId(),
+                    "A support task for case " + t.getSupportCase().getCaseCode() + " has been completed");
+        }
         caseService.recomputeStatus(t.getSupportCase());
         return detail(t);
     }

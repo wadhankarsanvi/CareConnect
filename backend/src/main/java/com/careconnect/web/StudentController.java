@@ -32,6 +32,11 @@ public class StudentController {
         return cases.getMine(me, caseId);
     }
 
+    @GetMapping("/cases/{caseId}/timeline")
+    public List<TimelineEventDto> timeline(@AuthenticationPrincipal AuthUser me, @PathVariable UUID caseId) {
+        return cases.timeline(me, caseId);
+    }
+
     @GetMapping("/tasks/pending-consent")
     public List<ConsentPreviewDto> pending(@AuthenticationPrincipal AuthUser me) { return consent.pending(me); }
 
