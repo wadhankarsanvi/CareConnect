@@ -6,6 +6,8 @@ services:
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
     envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_MIGRATOR_USERNAME

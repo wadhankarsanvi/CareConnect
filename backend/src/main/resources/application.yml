@@ -26,3 +26,16 @@ app:
     api-key: ${AI_API_KEY:}
     model: ${AI_MODEL:openai/gpt-oss-120b}
     base-url: ${AI_BASE_URL:https://api.groq.com/openai/v1}
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  seed-demo-data: ${SEED_DEMO_DATA:false}

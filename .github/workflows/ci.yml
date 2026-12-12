@@ -21,11 +21,19 @@ jobs:
           cache: maven
 
       - name: Run mvn -B verify
-        run: mvn -B verify -DargLine="-Dapi.version=1.44"
+        run: >
+          mvn -B verify
+          -DargLine="-Dapi.version=1.44"
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Dmaven.wagon.httpconnectionManager.ttlSeconds=25
+          -s ../.github/maven-settings.xml
 
       - name: Show test errors
         if: failure()
-        run: cat target/surefire-reports/*.txt | head -150
+        run: |
+          if [ -d target/surefire-reports ]; then
+            cat target/surefire-reports/*.txt || true
+          fi
 
   frontend:
     runs-on: ubuntu-latest
