@@ -47,14 +47,14 @@ public class OfficeService {
                 }).toList();
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public OfficeTaskDetailDto get(AuthUser me, UUID taskId) {
         Task t = authorisedTask(me, taskId);
         audit.log(me.id(), "TASK_VIEWED", "TASK", t.getId(), Map.of("version", t.getApprovedSnapshotVersion()));
         return detail(t);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ApiException.class)
     public OfficeTaskDetailDto updateStatus(AuthUser me, UUID taskId, UpdateStatusRequest req) {
         Task t = authorisedTask(me, taskId);
         TaskStatus target = TaskStatus.valueOf(req.status());
