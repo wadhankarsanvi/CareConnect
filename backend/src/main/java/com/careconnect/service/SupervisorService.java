@@ -15,7 +15,8 @@ import java.util.*;
 @Service
 public class SupervisorService {
     private static final EnumSet<TaskStatus> ACTIVE =
-            EnumSet.of(TaskStatus.AWAITING_CONSENT, TaskStatus.OPEN, TaskStatus.IN_PROGRESS);
+            EnumSet.of(TaskStatus.AWAITING_CONSENT, TaskStatus.OPEN, TaskStatus.IN_PROGRESS,
+                    TaskStatus.WAITING_ON_STUDENT);
 
     private final TaskRepository tasks;
     private final SupervisorDepartmentRepository supervisorDepartments;
@@ -39,7 +40,7 @@ public class SupervisorService {
     public SupervisorOverviewDto overview(AuthUser me) {
         Set<UUID> deptIds = assignedDepartments(me.id());
         if (deptIds.isEmpty()) {
-            return new SupervisorOverviewDto(Map.of(), Map.of(), List.of(), 0L);
+            return new SupervisorOverviewDto(Map.of(), Map.of(), List.of(), 0L, 0L);
         }
 
         List<Task> scoped = tasks.findByDepartmentIdIn(deptIds);
@@ -56,11 +57,13 @@ public class SupervisorService {
         Instant now = Instant.now();
         List<OverdueTaskDto> overdue = tasks
                 .findByDepartmentIdInAndDueAtBeforeAndStatusIn(deptIds, now, ACTIVE).stream()
+                .filter(t -> t.getStatus() != TaskStatus.WAITING_ON_STUDENT)
                 .sorted(Comparator.comparing(Task::getDueAt))
                 .map(t -> new OverdueTaskDto(t.getId(), t.getDepartment().getName(), t.getTaskType(),
                         t.getStatus().name(), t.getDueAt(), Duration.between(t.getDueAt(), now).toDays()))
                 .toList();
-        return new SupervisorOverviewDto(byStatus, byDept, overdue, caseIds.size());
+        return new SupervisorOverviewDto(byStatus, byDept, overdue, caseIds.size(),
+                byStatus.getOrDefault(TaskStatus.WAITING_ON_STUDENT.name(), 0L));
     }
 
     @Transactional

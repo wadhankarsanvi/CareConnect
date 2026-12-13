@@ -110,6 +110,35 @@ public class TaskService {
         return Mapper.taskSummary(t);
     }
 
+    @Transactional
+    public void requestAdditionalFields(AuthUser me, Task t, List<String> requestedFields,
+                                        Map<String, String> requestedValues) {
+        if (requestedFields == null || requestedFields.isEmpty())
+            throw ApiException.badRequest("At least one field must be requested");
+        TaskFieldSnapshot current = snapshots.findByTaskIdAndVersion(t.getId(), t.getApprovedSnapshotVersion())
+                .orElseThrow(() -> ApiException.notFound("Task not found"));
+        LinkedHashSet<String> fields = new LinkedHashSet<>(current.getApprovedFields().keySet());
+        fields.addAll(requestedFields);
+        Map<String, String> values = new HashMap<>();
+        current.getApprovedFields().forEach((key, value) -> values.put(key, String.valueOf(value)));
+        if (requestedValues != null) values.putAll(requestedValues);
+
+        Map<String, Object> next = buildFieldValues(t.getSupportCase(), new ArrayList<>(fields), values);
+        int fromVersion = t.getCurrentSnapshotVersion();
+        int newVersion = fromVersion + 1;
+        saveSnapshot(t.getId(), newVersion, next);
+        t.setCurrentSnapshotVersion(newVersion);
+        t.setApprovedSnapshotVersion(null);
+        t.setStatus(TaskStatus.AWAITING_CONSENT);
+        tasks.saveAndFlush(t);
+
+        audit.log(me.id(), "TASK_FIELDS_CHANGED", "TASK", t.getId(),
+                Map.of("fromVersion", fromVersion, "toVersion", newVersion));
+        notifications.notify(t.getSupportCase().getStudentId(), "CONSENT_REQUIRED",
+                t.getId(), "A department needs your approval to share information for case "
+                        + t.getSupportCase().getCaseCode());
+    }
+
     Map<String, Object> buildFieldValues(SupportCase c, List<String> requestedFields, Map<String, String> fieldValues) {
         Map<String, String> extra = fieldValues == null ? Map.of() : fieldValues;
         Map<String, Object> values = new LinkedHashMap<>();

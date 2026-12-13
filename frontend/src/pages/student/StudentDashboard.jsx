@@ -4,19 +4,25 @@ import { Lock, Plus, ShieldCheck } from 'lucide-react'
 import api, { errorMessage } from '../../api/client'
 import { CATEGORIES, FIELD_LABEL } from '../../constants'
 import { Empty, ErrorBox, FieldTable, PageHeader, SkeletonList, StatusBadge, Toast, fmtDate } from '../../components/ui'
+import StudentTaskRequests from './StudentTaskRequests'
 
 const CAT = Object.fromEntries(CATEGORIES)
 
 export default function StudentDashboard() {
   const [cases, setCases] = useState(null)
   const [pending, setPending] = useState([])
+  const [requests, setRequests] = useState([])
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [busyId, setBusyId] = useState(null)
 
   const load = () =>
-    Promise.all([api.get('/student/cases'), api.get('/student/tasks/pending-consent')])
-      .then(([c, p]) => { setCases(c.data); setPending(p.data) })
+    Promise.all([
+      api.get('/student/cases'),
+      api.get('/student/tasks/pending-consent'),
+      api.get('/student/requests'),
+    ])
+      .then(([c, p, r]) => { setCases(c.data); setPending(p.data); setRequests(r.data) })
       .catch((e) => setError(errorMessage(e)))
 
   useEffect(() => { load() }, [])
@@ -79,6 +85,8 @@ export default function StudentDashboard() {
           </div>
         </section>
       )}
+
+      <StudentTaskRequests requests={requests} onChanged={load} />
 
       <h2 className="mb-3 font-semibold text-navy">My requests</h2>
       {cases.length === 0 ? (

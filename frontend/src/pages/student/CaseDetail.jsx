@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import api, { errorMessage } from '../../api/client'
 import { ConfirmModal, Empty, ErrorBox, PageHeader, SkeletonList, StatusBadge, Toast, fmtDate } from '../../components/ui'
+import StudentTaskRequests from './StudentTaskRequests'
 
 const TIMELINE_LABEL = {
   CASE_CREATED: 'Case submitted',
@@ -19,6 +20,7 @@ export default function StudentCaseDetail() {
   const { caseId } = useParams()
   const [data, setData] = useState(null)
   const [timeline, setTimeline] = useState([])
+  const [requests, setRequests] = useState([])
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [confirmTaskId, setConfirmTaskId] = useState(null)
@@ -29,7 +31,13 @@ export default function StudentCaseDetail() {
       api.get(`/student/cases/${caseId}`),
       api.get(`/student/cases/${caseId}/timeline`).catch(() => ({ data: [] })),
     ])
-      .then(([c, t]) => { setData(c.data); setTimeline(t.data || []) })
+      .then(async ([c, t]) => {
+        const threads = await Promise.all(c.data.tasks.map((task) =>
+          api.get(`/student/tasks/${task.id}/requests`).then((r) => r.data)))
+        setData(c.data)
+        setTimeline(t.data || [])
+        setRequests(threads.flat())
+      })
       .catch((e) => setError(errorMessage(e)))
 
   useEffect(() => { load() }, [caseId])
@@ -53,6 +61,7 @@ export default function StudentCaseDetail() {
       <PageHeader eyebrow={`Case ${data.caseCode}`} title="Request details" action={<StatusBadge status={data.status} />} />
       <Toast message={toast} onClose={() => setToast('')} />
       <ErrorBox message={error} />
+      <StudentTaskRequests requests={requests} onChanged={load} />
       <ConfirmModal
         open={Boolean(confirmTaskId)}
         title="Withdraw consent?"
@@ -81,7 +90,7 @@ export default function StudentCaseDetail() {
               </div>
               <div className="flex items-center gap-3">
                 <StatusBadge status={t.status} />
-                {['OPEN', 'IN_PROGRESS', 'DONE'].includes(t.status) && (
+                {t.consentActive && ['OPEN', 'IN_PROGRESS', 'WAITING_ON_STUDENT', 'DONE'].includes(t.status) && (
                   <button className="btn-danger" onClick={() => setConfirmTaskId(t.id)}>Withdraw consent</button>
                 )}
               </div>

@@ -15,6 +15,7 @@ final class Mapper {
 
     static TaskSummaryDto taskSummary(Task t) {
         return new TaskSummaryDto(t.getId(), t.getDepartment().getCode(), t.getDepartment().getName(),
-                t.getTaskType(), t.getPurpose(), t.getStatus().name(), t.getDueAt());
+                t.getTaskType(), t.getPurpose(), t.getStatus().name(), t.getDueAt(),
+                t.getApprovedSnapshotVersion() != null);
     }
 }

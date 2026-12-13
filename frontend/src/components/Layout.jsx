@@ -20,6 +20,8 @@ const ROUTE_BY_TYPE = {
   TASK_REVOKED: '/office/tasks',
   TASK_ESCALATED: '/office/tasks',
   TASK_COMPLETED: '/student/dashboard',
+  REQUEST_RECEIVED: '/student/dashboard',
+  REQUEST_ANSWERED: '/office/tasks',
 }
 
 export default function Layout() {
@@ -79,7 +81,9 @@ export default function Layout() {
     }
     setOpen(false)
     const target = ROUTE_BY_TYPE[n.type]
-    if (target) navigate(target)
+    if (target) navigate(n.type === 'REQUEST_ANSWERED' && n.referenceId
+      ? `/office/tasks/${n.referenceId}`
+      : target)
   }
 
   const handleMarkAllRead = async () => {

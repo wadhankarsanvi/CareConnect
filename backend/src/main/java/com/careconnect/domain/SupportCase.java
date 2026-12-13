@@ -5,11 +5,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity @Table(name = "cases")
+@Entity @Table(name = "cases") @DynamicUpdate
 @Getter @Setter @NoArgsConstructor
 public class SupportCase {
     @Id @GeneratedValue(strategy = GenerationType.UUID)

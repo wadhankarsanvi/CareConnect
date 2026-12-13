@@ -35,6 +35,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({ObjectOptimisticLockingFailureException.class, OptimisticLockException.class})
     ResponseEntity<Map<String, Object>> conflict(Exception e) {
+        log.warn("Optimistic locking conflict", e);
         return body(HttpStatus.CONFLICT, "The record was changed by someone else. Reload and try again.");
     }
 

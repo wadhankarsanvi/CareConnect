@@ -13,10 +13,12 @@ import java.util.*;
 /** Department staff side. Every read and write re-validates department + consent. */
 @Service
 public class OfficeService {
-    private static final EnumSet<TaskStatus> VISIBLE = EnumSet.of(TaskStatus.OPEN, TaskStatus.IN_PROGRESS, TaskStatus.DONE);
+    private static final EnumSet<TaskStatus> VISIBLE = EnumSet.of(
+            TaskStatus.OPEN, TaskStatus.IN_PROGRESS, TaskStatus.WAITING_ON_STUDENT, TaskStatus.DONE);
     private static final Map<TaskStatus, Set<TaskStatus>> TRANSITIONS = Map.of(
-            TaskStatus.OPEN, Set.of(TaskStatus.IN_PROGRESS, TaskStatus.DONE),
-            TaskStatus.IN_PROGRESS, Set.of(TaskStatus.OPEN, TaskStatus.DONE),
+            TaskStatus.OPEN, Set.of(TaskStatus.IN_PROGRESS, TaskStatus.WAITING_ON_STUDENT, TaskStatus.DONE),
+            TaskStatus.IN_PROGRESS, Set.of(TaskStatus.OPEN, TaskStatus.WAITING_ON_STUDENT, TaskStatus.DONE),
+            TaskStatus.WAITING_ON_STUDENT, Set.of(TaskStatus.IN_PROGRESS, TaskStatus.DONE),
             TaskStatus.DONE, Set.of());
 
     private final TaskRepository tasks;
@@ -41,7 +43,9 @@ public class OfficeService {
                     Map<String, Object> f = approvedFields(t);
                     String ref = f.containsKey("caseCode") ? String.valueOf(f.get("caseCode"))
                             : "TASK-" + t.getId().toString().substring(0, 8).toUpperCase();
-                    boolean overdue = t.getDueAt() != null && t.getDueAt().isBefore(now) && t.getStatus() != TaskStatus.DONE;
+                    boolean overdue = t.getDueAt() != null && t.getDueAt().isBefore(now)
+                            && t.getStatus() != TaskStatus.DONE
+                            && t.getStatus() != TaskStatus.WAITING_ON_STUDENT;
                     return new OfficeTaskSummaryDto(t.getId(), ref, t.getTaskType(), t.getPurpose(),
                             t.getStatus().name(), t.getDueAt(), overdue);
                 }).toList();

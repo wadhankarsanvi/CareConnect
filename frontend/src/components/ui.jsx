@@ -3,12 +3,14 @@ import { AlertCircle, CheckCircle2, Inbox, Loader2, X } from 'lucide-react'
 const STATUS_STYLE = {
   OPEN: 'bg-sky-100 text-sky-800',
   IN_PROGRESS: 'bg-amber-100 text-amber-800',
+  WAITING_ON_STUDENT: 'bg-orange-100 text-orange-800',
   DONE: 'bg-green-100 text-green-800',
   RESOLVED: 'bg-green-100 text-green-800',
   AWAITING_CONSENT: 'bg-violet-100 text-violet-800',
   DECLINED: 'bg-slate-200 text-slate-700',
   REVOKED: 'bg-red-100 text-red-800',
   PENDING: 'bg-amber-100 text-amber-800',
+  EXPIRED: 'bg-slate-200 text-slate-700',
   APPROVED: 'bg-green-100 text-green-800',
   REJECTED: 'bg-red-100 text-red-800',
 }

@@ -3,7 +3,7 @@ import { AlertTriangle, BellRing, Sparkles } from 'lucide-react'
 import api, { errorMessage } from '../../api/client'
 import { Empty, ErrorBox, PageHeader, SkeletonList, StatusBadge, Toast, fmtDate } from '../../components/ui'
 
-const STATUSES = ['AWAITING_CONSENT', 'OPEN', 'IN_PROGRESS', 'DONE', 'DECLINED', 'REVOKED']
+const STATUSES = ['AWAITING_CONSENT', 'OPEN', 'IN_PROGRESS', 'WAITING_ON_STUDENT', 'DONE', 'DECLINED', 'REVOKED']
 
 export default function Overview() {
   const [d, setD] = useState(null)
@@ -63,6 +63,7 @@ export default function Overview() {
         <Stat label="Total cases" value={d.totalCases} />
         <Stat label="Active tasks" value={(d.byStatus.OPEN || 0) + (d.byStatus.IN_PROGRESS || 0)} />
         <Stat label="Awaiting consent" value={d.byStatus.AWAITING_CONSENT || 0} />
+        <Stat label="Waiting on student" value={d.waitingOnStudent || 0} />
         <Stat label="Overdue" value={d.overdue.length} danger />
       </div>
 

@@ -66,13 +66,15 @@ public class ConsentService {
     @Transactional
     public TaskSummaryDto withdraw(AuthUser me, UUID taskId) {
         Task t = ownedTask(me, taskId);
-        if (!EnumSet.of(TaskStatus.OPEN, TaskStatus.IN_PROGRESS, TaskStatus.DONE).contains(t.getStatus())
+        if (!EnumSet.of(TaskStatus.OPEN, TaskStatus.IN_PROGRESS, TaskStatus.WAITING_ON_STUDENT,
+                TaskStatus.DONE).contains(t.getStatus())
                 || t.getApprovedSnapshotVersion() == null)
             throw ApiException.badRequest("There is no active consent to withdraw for this task");
 
         record(me, t, ConsentDecision.WITHDRAW, t.getApprovedSnapshotVersion());
         t.setApprovedSnapshotVersion(null);              // blocks every future read of the fields
         if (t.getStatus() != TaskStatus.DONE) t.setStatus(TaskStatus.REVOKED);  // DONE stays DONE for history
+        tasks.saveAndFlush(t);
         audit.log(me.id(), "CONSENT_WITHDRAWN", "TASK", t.getId(), Map.of());
         notifyDepartmentStaff(t, "TASK_REVOKED", "Consent was withdrawn for a department task");
         caseService.recomputeStatus(t.getSupportCase());

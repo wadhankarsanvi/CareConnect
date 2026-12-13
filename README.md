@@ -24,13 +24,15 @@ approved. Supervisors monitor workload and SLA breaches; sensitive actions are a
 | Audit events written for login, case, task, consent, view, denied access, status change | ✅ Done |
 | Basic `GET /audit/events` API | ✅ Done |
 | Frontend: login, role layout, student dashboard + consent cards, new case, case detail + withdraw, coordinator queue + split UI, office queue + detail, supervisor dashboard | ✅ Done |
-| Notifications (entity + table exist) | ⏳ Remaining |
+| Notifications and structured, privacy-preserving staff ↔ student requests | ✅ Done |
+| Waiting-on-student status with paused SLA and supervisor count | ✅ Done |
+| Field request → new snapshot → fresh student consent | ✅ Done |
 | Identity workflow (tables exist) + screens | ⏳ Remaining |
-| Coordinator edits a task → new snapshot version → fresh consent | ⏳ Remaining |
+| Coordinator edits a task → new snapshot version → fresh consent | ✅ Done |
 | AI task suggestions (allowlisted, schema-validated) | ⏳ Remaining |
 | Audit log screen + filters | ⏳ Remaining |
-| DB roles (migrator/app) + RLS policies + transaction-local context | ⏳ Remaining |
-| Automated tests for the acceptance criteria | ⏳ Remaining |
+| DB roles (migrator/app) + RLS policies + transaction-local context | ✅ Done |
+| Automated restricted-role workflow tests (requests, re-consent, withdrawal, SLA, privacy) | ✅ Done |
 | Deployment config (Render / Vercel / Supabase), admin screen, polish | ⏳ Remaining |
 
 Use **`PROMPTS.md`** with Cursor or Antigravity to finish the remaining work, in order.
@@ -77,11 +79,14 @@ Use the session pooler or direct connection, not the transaction pooler.
 
 1. **Student** → New request (fee/registration issue).
 2. **Coordinator** → Review → add a FEES task (fields: caseCode, feeTerm, issueSummary) and an ACADEMIC task.
-3. **Student** → dashboard shows two consent cards with the exact fields → approve FEES, decline ACADEMIC.
-4. **Fees staff** → sees only the FEES task and only the approved fields → mark in progress.
-5. **Academic staff** → queue is empty; opening the ACADEMIC task URL directly returns "Task not available" (404).
-6. **Student** → case detail → withdraw FEES consent → Fees staff loses access immediately.
-7. **Supervisor** → overview with status counts and overdue tasks.
+3. **Student** → dashboard shows two consent cards with the exact fields → approve FEES and ACADEMIC.
+4. **Fees staff** → sees only the FEES task and approved fields → mark in progress → create a VISIT_INVITE with up to three proposed times.
+5. **Supervisor** → see the task counted as waiting on the student; its SLA pauses while it waits.
+6. **Student** → dashboard or case detail → open Action needed → choose a proposed visit time. The task resumes and the Fees team is notified.
+7. **Fees staff** → review the response and set an outcome (APPROVED, DECLINED, EXTENDED, or NO_ACTION).
+8. **Student** → see the outcome in request history. Withdraw consent; DONE remains DONE, but Fees staff can no longer read the task or its fields.
+9. **Withdraw at an active stage** → repeat on a separate approved task while it is OPEN or IN_PROGRESS; it becomes REVOKED and any pending requests are cancelled.
+10. **Academic staff** → opening the withdrawn ACADEMIC task URL directly returns "Task not available" (404).
 
 `backend/api-tests.http` has the same flow as raw API calls.
 

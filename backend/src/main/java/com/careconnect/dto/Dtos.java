@@ -26,7 +26,7 @@ public final class Dtos {
     public record CaseSummaryDto(UUID id, String caseCode, String category, String status,
                                  int taskCount, Instant createdAt) {}
     public record TaskSummaryDto(UUID id, String departmentCode, String departmentName, String taskType,
-                                 String purpose, String status, Instant dueAt) {}
+                                 String purpose, String status, Instant dueAt, boolean consentActive) {}
     public record CaseDetailDto(UUID id, String caseCode, String category, String summary, String preferredContact,
                                 String status, Instant createdAt, List<TaskSummaryDto> tasks) {}
 
@@ -55,15 +55,40 @@ public final class Dtos {
                                        String status, Instant dueAt, boolean overdue) {}
     public record OfficeTaskDetailDto(UUID id, String taskType, String purpose, String status, Instant dueAt,
                                       String adminNote, int approvedVersion, Map<String, Object> approvedFields) {}
-    public record UpdateStatusRequest(@NotBlank @Pattern(regexp = "OPEN|IN_PROGRESS|DONE") String status,
+    public record UpdateStatusRequest(@NotBlank @Pattern(regexp = "OPEN|IN_PROGRESS|WAITING_ON_STUDENT|DONE") String status,
                                       @Size(max = 1000) String note) {}
+
+    // ---- structured task requests ----
+    public record CreateOfficeRequest(
+            @NotBlank @Pattern(regexp = "INFO_REQUEST|VISIT_INVITE|FIELD_REQUEST") String type,
+            @NotBlank @Size(max = 500) String body,
+            @Size(max = 120) String officeLocation,
+            @Size(max = 3) List<@NotNull Instant> proposedSlots,
+            @Min(1) @Max(30) Integer expiresInDays,
+            @Size(max = 8) List<@NotBlank String> requestedFields,
+            Map<String, String> fieldValues) {}
+    public record TaskResponseDto(UUID id, String kind, String body, Instant chosenSlot, Instant createdAt) {}
+    public record TaskRequestDto(UUID id, UUID taskId, UUID caseId, String caseCode, String departmentName,
+                                 String type, String body, String officeLocation,
+                                 List<Instant> proposedSlots, String status, Instant createdAt,
+                                 Instant expiresAt, List<TaskResponseDto> responses) {}
+    public record TaskRequestMetadataDto(UUID id, String type, String status,
+                                         Instant createdAt, Instant expiresAt) {}
+    public record RespondToRequestRequest(
+            @NotBlank @Pattern(regexp = "REPLY|SLOT_CHOSEN|SLOT_DECLINED|ACKNOWLEDGED") String kind,
+            @Size(max = 500) String body,
+            Instant chosenSlot) {}
+    public record TaskOutcomeRequest(
+            @NotBlank @Pattern(regexp = "APPROVED|DECLINED|EXTENDED|NO_ACTION") String outcome,
+            @NotBlank @Pattern(regexp = "[A-Z0-9_]{2,80}") String reasonTemplate,
+            @Size(max = 300) String note) {}
 
     // ---- supervisor ----
     public record OverdueTaskDto(UUID id, String departmentName, String taskType, String status,
                                  Instant dueAt, long daysOverdue) {}
     public record SupervisorOverviewDto(Map<String, Long> byStatus,
                                         Map<String, Map<String, Long>> byDepartment,
-                                        List<OverdueTaskDto> overdue, long totalCases) {}
+                                        List<OverdueTaskDto> overdue, long totalCases, long waitingOnStudent) {}
 
     // ---- audit ----
     public record AuditEventDto(UUID id, UUID actorId, String actorEmail, String actorRole,
